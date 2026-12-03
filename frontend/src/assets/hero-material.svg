@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" width="100%" height="100%">
+  <defs>
+    <!-- Dark tactile ground -->
+    <linearGradient id="baseTone" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#07080A" />
+      <stop offset="45%" stop-color="#101317" />
+      <stop offset="100%" stop-color="#0A0C0E" />
+    </linearGradient>
+
+    <!-- Fiber texture pattern -->
+    <pattern id="weavePattern" width="40" height="40" patternUnits="userSpaceOnUse">
+      <rect width="40" height="40" fill="none" stroke="rgba(237,231,220,0.04)" stroke-width="0.5" />
+      <line x1="0" y1="20" x2="40" y2="20" stroke="rgba(237,231,220,0.06)" stroke-width="1" />
+      <line x1="20" y1="0" x2="20" y2="40" stroke="rgba(237,231,220,0.06)" stroke-width="1" />
+      <!-- Subtle amber and teal micro-filaments in the weave -->
+      <line x1="0" y1="10" x2="40" y2="10" stroke="rgba(232,145,60,0.18)" stroke-width="0.75" />
+      <line x1="10" y1="0" x2="10" y2="40" stroke="rgba(46,107,114,0.18)" stroke-width="0.75" />
+    </pattern>
+
+    <!-- Radial vignette -->
+    <radialGradient id="vignette" cx="50%" cy="50%" r="65%">
+      <stop offset="30%" stop-color="#000000" stop-opacity="0" />
+      <stop offset="70%" stop-color="#000000" stop-opacity="0.55" />
+      <stop offset="100%" stop-color="#0A0C0E" stop-opacity="0.96" />
+    </radialGradient>
+  </defs>
+
+  <!-- Background base -->
+  <rect width="100%" height="100%" fill="url(#baseTone)" />
+
+  <!-- Macro textile architecture & thread arrays -->
+  <g opacity="0.85">
+    <!-- Macro diagonal warp threads -->
+    <g stroke="rgba(237,231,220,0.08)" stroke-width="1.2">
+      <line x1="-200" y1="1200" x2="1600" y2="-200" />
+      <line x1="-120" y1="1200" x2="1680" y2="-200" />
+      <line x1="-40" y1="1200" x2="1760" y2="-200" />
+      <line x1="40" y1="1200" x2="1840" y2="-200" />
+      <line x1="120" y1="1200" x2="1920" y2="-200" />
+      <line x1="200" y1="1200" x2="2000" y2="-200" />
+      <line x1="280" y1="1200" x2="2080" y2="-200" />
+      <line x1="360" y1="1200" x2="2160" y2="-200" />
+      <line x1="440" y1="1200" x2="2240" y2="-200" />
+      <line x1="520" y1="1200" x2="2320" y2="-200" />
+      <line x1="600" y1="1200" x2="2400" y2="-200" />
+    </g>
+
+    <!-- Key Amber thread array pulled from photography -->
+    <g stroke="#E8913C" stroke-width="1.5" opacity="0.45">
+      <line x1="680" y1="1200" x2="2480" y2="-200" />
+      <line x1="720" y1="1200" x2="2520" y2="-200" />
+    </g>
+
+    <!-- Key Teal thread array pulled from photography -->
+    <g stroke="#2E6B72" stroke-width="1.5" opacity="0.45">
+      <line x1="840" y1="1200" x2="2640" y2="-200" />
+      <line x1="880" y1="1200" x2="2680" y2="-200" />
+    </g>
+
+    <!-- Weft intersecting cross threads -->
+    <g stroke="rgba(237,231,220,0.06)" stroke-width="1">
+      <line x1="0" y1="0" x2="2100" y2="1200" />
+      <line x1="150" y1="0" x2="2250" y2="1200" />
+      <line x1="300" y1="0" x2="2400" y2="1200" />
+      <line x1="450" y1="0" x2="2550" y2="1200" />
+      <line x1="600" y1="0" x2="2700" y2="1200" />
+      <line x1="-150" y1="0" x2="1950" y2="1200" />
+      <line x1="-300" y1="0" x2="1800" y2="1200" />
+    </g>
+  </g>
+
+  <!-- Weave pattern overlay -->
+  <rect width="100%" height="100%" fill="url(#weavePattern)" opacity="0.6" />
+
+  <!-- Focal textile silhouette & tension rings -->
+  <g transform="translate(960, 540)" opacity="0.7">
+    <circle r="360" fill="none" stroke="rgba(237,231,220,0.09)" stroke-width="1" stroke-dasharray="3 6" />
+    <circle r="280" fill="none" stroke="rgba(237,231,220,0.12)" stroke-width="1.5" />
+    <circle r="190" fill="none" stroke="rgba(46,107,114,0.3)" stroke-width="1" />
+    <circle r="120" fill="none" stroke="rgba(232,145,60,0.3)" stroke-width="1" stroke-dasharray="1 4" />
+  </g>
+
+  <!-- Deep vignette framing -->
+  <rect width="100%" height="100%" fill="url(#vignette)" />
+</svg>

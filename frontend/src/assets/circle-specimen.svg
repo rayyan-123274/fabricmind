@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600">
+  <defs>
+    <radialGradient id="discGrad" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#101317" stop-opacity="0.9" />
+      <stop offset="70%" stop-color="#0A0C0E" stop-opacity="0.8" />
+      <stop offset="100%" stop-color="#0A0C0E" stop-opacity="0.1" />
+    </radialGradient>
+  </defs>
+
+  <!-- Circular disc background -->
+  <circle cx="300" cy="300" r="290" fill="url(#discGrad)" stroke="rgba(237,231,220,0.13)" stroke-width="1" />
+
+  <!-- Concentric yarn gauge guides -->
+  <circle cx="300" cy="300" r="240" fill="none" stroke="rgba(237,231,220,0.08)" stroke-width="1" stroke-dasharray="2 4" />
+  <circle cx="300" cy="300" r="190" fill="none" stroke="rgba(46,107,114,0.3)" stroke-width="1" />
+  <circle cx="300" cy="300" r="140" fill="none" stroke="rgba(232,145,60,0.3)" stroke-width="1" stroke-dasharray="4 8" />
+  <circle cx="300" cy="300" r="80" fill="none" stroke="rgba(237,231,220,0.15)" stroke-width="1" />
+
+  <!-- Radial calibration lines -->
+  <g stroke="rgba(237,231,220,0.1)" stroke-width="1">
+    <line x1="300" y1="20" x2="300" y2="70" />
+    <line x1="300" y1="530" x2="300" y2="580" />
+    <line x1="20" y1="300" x2="70" y2="300" />
+    <line x1="530" y1="300" x2="580" y2="300" />
+    <line x1="102" y1="102" x2="137" y2="137" />
+    <line x1="498" y1="498" x2="463" y2="463" />
+    <line x1="498" y1="102" x2="463" y2="137" />
+    <line x1="102" y1="498" x2="137" y2="463" />
+  </g>
+
+  <!-- Center marker -->
+  <circle cx="300" cy="300" r="4" fill="#E8913C" />
+  <circle cx="300" cy="300" r="16" fill="none" stroke="#2E6B72" stroke-width="0.75" />
+
+  <!-- Archival typography ring -->
+  <g fill="rgba(237,231,220,0.3)" font-family="Sora, monospace" font-size="8" letter-spacing="3">
+    <text x="300" y="85" text-anchor="middle">SPECIMEN // ISO 139</text>
+    <text x="300" y="525" text-anchor="middle">WARP • WEFT CALIBRATION</text>
+  </g>
+</svg>
