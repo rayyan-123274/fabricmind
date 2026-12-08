@@ -2,7 +2,7 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { History, Download, RefreshCw, Search } from 'lucide-react';
 import { api, API_BASE_URL } from '../services/api';
 
-export default function HistoryPage() {
+export default function HistoryPage({ onToast }) {
   const [inspections, setInspections] = useState([]);
   const [legacyHistory, setLegacyHistory] = useState([]);
   const [search, setSearch] = useState('');
@@ -18,12 +18,12 @@ export default function HistoryPage() {
       ]);
       setInspections(inspRes.inspections || []);
       setLegacyHistory(legRes.defects || []);
-    } catch {
-      // silent
+    } catch (err) {
+      onToast?.({ type: 'error', title: 'History Load Error', message: err.message });
     } finally {
       setLoading(false);
     }
-  }, [search]);
+  }, [search, onToast]);
 
   useEffect(() => {
     loadAll();

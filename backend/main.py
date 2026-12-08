@@ -59,14 +59,24 @@ except Exception as e:
     print(f"Warning: Quality ML model could not be loaded ({e}).")
 
 # Allow React frontend and configured origins to communicate with the backend
-extra_origins = [o.strip() for o in os.getenv("ALLOWED_ORIGINS", "").split(",") if o.strip()]
+extra_origins = [
+    o.strip().rstrip("/")
+    for o in os.getenv("ALLOWED_ORIGINS", "").split(",")
+    if o.strip()
+]
+allowed_origins = list(
+    dict.fromkeys(
+        [
+            "http://localhost:5173",
+            "http://127.0.0.1:5173",
+            "https://fabricmind.antideploy.app",
+            *extra_origins,
+        ]
+    )
+)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-        *extra_origins,
-    ],
+    allow_origins=allowed_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

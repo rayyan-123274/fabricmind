@@ -3,7 +3,7 @@ import { Layers, RefreshCw, ScanSearch } from 'lucide-react';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts';
 import { api, API_BASE_URL } from '../services/api';
 
-export default function DefectsPage({ onNavigate }) {
+export default function DefectsPage({ onNavigate, onToast }) {
   const [inspections, setInspections] = useState([]);
   const [defectSummary, setDefectSummary] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -17,12 +17,12 @@ export default function DefectsPage({ onNavigate }) {
       ]);
       setInspections(inspRes.inspections || []);
       setDefectSummary(dashRes.defect_stats || []);
-    } catch {
-      // handled
+    } catch (err) {
+      onToast?.({ type: 'error', title: 'Defect Analytics Error', message: err.message });
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [onToast]);
 
   useEffect(() => {
     loadData();

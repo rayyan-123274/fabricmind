@@ -60,23 +60,51 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    api
-      .getHealth()
-      .then((res) => {
-        setApiOnline(res.status === 'healthy');
-        setDbConnected(Boolean(res.database_connected));
-      })
-      .catch(() => {
-        setApiOnline(false);
-        setDbConnected(false);
-      });
+    let cancelled = false;
+    let retryTimer = null;
+    const retryDelays = [4000, 8000, 12000, 15000];
 
-    api
-      .getOperatingMode()
-      .then((res) => {
-        if (res.operating_mode) setOperatingMode(res.operating_mode);
-      })
-      .catch(() => {});
+    const fetchOperatingMode = () => {
+      api
+        .getOperatingMode()
+        .then((res) => {
+          if (!cancelled && res?.operating_mode) {
+            setOperatingMode(res.operating_mode);
+          }
+        })
+        .catch(() => {});
+    };
+
+    const checkHealth = (attempt = 0) => {
+      api
+        .getHealth()
+        .then((res) => {
+          if (cancelled) return;
+          const healthy = res?.status === 'healthy';
+          setApiOnline(healthy);
+          setDbConnected(Boolean(res?.database_connected));
+          if (healthy) {
+            fetchOperatingMode();
+          } else if (attempt < retryDelays.length) {
+            retryTimer = setTimeout(() => checkHealth(attempt + 1), retryDelays[attempt]);
+          }
+        })
+        .catch(() => {
+          if (cancelled) return;
+          setApiOnline(false);
+          setDbConnected(false);
+          if (attempt < retryDelays.length) {
+            retryTimer = setTimeout(() => checkHealth(attempt + 1), retryDelays[attempt]);
+          }
+        });
+    };
+
+    checkHealth(0);
+
+    return () => {
+      cancelled = true;
+      if (retryTimer) clearTimeout(retryTimer);
+    };
   }, []);
 
   const renderPage = () => {
@@ -88,7 +116,7 @@ export default function App() {
       case 'scanner':
         return <ScannerPage onToast={addToast} />;
       case 'defects':
-        return <DefectsPage onNavigate={setActivePage} />;
+        return <DefectsPage onNavigate={setActivePage} onToast={addToast} />;
       case 'machines':
         return <MachineHealthPage operatingMode={operatingMode} onToast={addToast} />;
       case 'maintenance':
@@ -98,7 +126,7 @@ export default function App() {
       case 'assistant':
         return <AssistantPage onToast={addToast} />;
       case 'history':
-        return <HistoryPage />;
+        return <HistoryPage onToast={addToast} />;
       case 'settings':
         return (
           <SettingsPage
