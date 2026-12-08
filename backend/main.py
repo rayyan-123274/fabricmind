@@ -1,8 +1,12 @@
+import os
+import time
 import joblib
 from contextlib import asynccontextmanager
 from pathlib import Path
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 try:
@@ -27,7 +31,11 @@ except ImportError:
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    init_database()
+    for attempt in range(5):
+        if init_database():
+            break
+        print(f"Database not ready yet (attempt {attempt + 1}/5), retrying...")
+        time.sleep(2)
     yield
 
 
@@ -50,12 +58,14 @@ try:
 except Exception as e:
     print(f"Warning: Quality ML model could not be loaded ({e}).")
 
-# Allow our React frontend to communicate with the backend
+# Allow React frontend and configured origins to communicate with the backend
+extra_origins = [o.strip() for o in os.getenv("ALLOWED_ORIGINS", "").split(",") if o.strip()]
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
         "http://localhost:5173",
         "http://127.0.0.1:5173",
+        *extra_origins,
     ],
     allow_credentials=True,
     allow_methods=["*"],
@@ -69,9 +79,17 @@ app.include_router(fabric_routes.router)
 app.include_router(maintenance_routes.router)
 app.include_router(insights_routes.router)
 
+FRONTEND_DIST = Path(__file__).resolve().parent.parent / "frontend" / "dist"
+SERVE_FRONTEND = os.getenv("SERVE_FRONTEND", "false").lower() == "true"
+
+if SERVE_FRONTEND and (FRONTEND_DIST / "assets").exists():
+    app.mount("/assets", StaticFiles(directory=str(FRONTEND_DIST / "assets")), name="assets")
+
 
 @app.get("/")
 def home():
+    if SERVE_FRONTEND and (FRONTEND_DIST / "index.html").exists():
+        return FileResponse(str(FRONTEND_DIST / "index.html"))
     return {
         "message": "Welcome to FabricMind AI",
         "status": "Backend is running",
@@ -461,3 +479,15 @@ def recent_history(machine_number: str | None = None):
         return {"success": False, "error": str(e)}
     finally:
         connection.close()
+
+
+@app.get("/{full_path:path}", include_in_schema=False)
+def serve_spa_fallback(full_path: str):
+    if full_path.startswith("api/") or full_path == "api":
+        raise HTTPException(status_code=404, detail="API endpoint not found.")
+    if SERVE_FRONTEND and (FRONTEND_DIST / "index.html").exists():
+        candidate = (FRONTEND_DIST / full_path).resolve()
+        if str(candidate).startswith(str(FRONTEND_DIST.resolve())) and candidate.is_file():
+            return FileResponse(str(candidate))
+        return FileResponse(str(FRONTEND_DIST / "index.html"))
+    raise HTTPException(status_code=404, detail="Not found.")

@@ -9,14 +9,21 @@ load_dotenv(Path(__file__).resolve().parent / ".env")
 
 
 def get_db_connection():
-    """Return an active MySQL connection using .env configuration, or None on failure."""
+    """Return an active MySQL connection using .env or Railway MYSQL* variables, or None on failure."""
     try:
+        host = os.getenv("MYSQLHOST") or os.getenv("DB_HOST", "localhost")
+        port = int(os.getenv("MYSQLPORT") or os.getenv("DB_PORT", "3306"))
+        user = os.getenv("MYSQLUSER") or os.getenv("DB_USER", "root")
+        password = os.getenv("MYSQLPASSWORD") if os.getenv("MYSQLPASSWORD") is not None else os.getenv("DB_PASSWORD", "")
+        database = os.getenv("MYSQLDATABASE") or os.getenv("DB_NAME", "fabricmind")
+
         connection = mysql.connector.connect(
-            host=os.getenv("DB_HOST", "localhost"),
-            port=int(os.getenv("DB_PORT", "3306")),
-            user=os.getenv("DB_USER", "root"),
-            password=os.getenv("DB_PASSWORD", ""),
-            database=os.getenv("DB_NAME", "fabricmind"),
+            host=host,
+            port=port,
+            user=user,
+            password=password,
+            database=database,
+            connection_timeout=10,
         )
 
         if connection.is_connected():
@@ -46,6 +53,44 @@ def init_database() -> bool:
 
     cursor = connection.cursor()
     try:
+        # 0. Ensure legacy prediction tables exist on fresh cloud MySQL deployments
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS quality_predictions (
+                id INT AUTO_INCREMENT PRIMARY KEY,
+                fabric_type VARCHAR(100),
+                gsm DECIMAL(8,2),
+                temperature DECIMAL(8,2),
+                humidity DECIMAL(8,2),
+                machine_speed DECIMAL(8,2),
+                predicted_quality VARCHAR(100),
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS defect_predictions (
+                id INT AUTO_INCREMENT PRIMARY KEY,
+                image_name VARCHAR(255),
+                machine_number VARCHAR(100) DEFAULT 'LOOM-001',
+                predicted_defect VARCHAR(100),
+                confidence DECIMAL(5,2),
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS machine_predictions (
+                id INT AUTO_INCREMENT PRIMARY KEY,
+                machine_name VARCHAR(100),
+                temperature DECIMAL(8,2),
+                vibration DECIMAL(8,2),
+                operating_hours DECIMAL(10,2),
+                maintenance_risk VARCHAR(50),
+                recommendation TEXT,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+
         # 1. Machines registry
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS machines (
