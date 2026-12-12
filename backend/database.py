@@ -1,4 +1,6 @@
+import hashlib
 import os
+import tempfile
 from pathlib import Path
 
 import mysql.connector
@@ -8,30 +10,70 @@ from mysql.connector import Error
 load_dotenv(Path(__file__).resolve().parent / ".env")
 
 
-def get_db_connection():
-    """Return an active MySQL connection using .env or Railway MYSQL* variables, or None on failure."""
-    try:
-        host = os.getenv("MYSQLHOST") or os.getenv("DB_HOST", "localhost")
-        port = int(os.getenv("MYSQLPORT") or os.getenv("DB_PORT", "3306"))
-        user = os.getenv("MYSQLUSER") or os.getenv("DB_USER", "root")
-        password = os.getenv("MYSQLPASSWORD") if os.getenv("MYSQLPASSWORD") is not None else os.getenv("DB_PASSWORD", "")
-        database = os.getenv("MYSQLDATABASE") or os.getenv("DB_NAME", "fabricmind")
+def _resolve_ssl_ca_path() -> str | None:
+    """Resolve an optional MySQL CA certificate path from DB_SSL_CA or DB_SSL_CA_PEM."""
+    ca_file = (os.getenv("DB_SSL_CA") or "").strip()
+    if ca_file:
+        return str(Path(ca_file).expanduser())
 
-        connection = mysql.connector.connect(
-            host=host,
-            port=port,
-            user=user,
-            password=password,
-            database=database,
-            connection_timeout=10,
-        )
+    ca_pem = (os.getenv("DB_SSL_CA_PEM") or "").strip()
+    if not ca_pem:
+        return None
+
+    normalized_pem = ca_pem.replace("\\n", "\n").strip() + "\n"
+    pem_bytes = normalized_pem.encode("utf-8")
+    digest = hashlib.sha256(pem_bytes).hexdigest()[:12]
+    temp_ca_path = Path(tempfile.gettempdir()) / f"fabricmind_mysql_ca_{digest}.pem"
+
+    if not temp_ca_path.exists() or temp_ca_path.read_bytes() != pem_bytes:
+        fd = os.open(str(temp_ca_path), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "wb") as handle:
+            handle.write(pem_bytes)
+        try:
+            os.chmod(temp_ca_path, 0o600)
+        except OSError:
+            pass
+
+    return str(temp_ca_path)
+
+
+def get_db_connection():
+    """Return an active MySQL connection using .env, Railway MYSQL*, and optional SSL/TLS CA config, or None on failure."""
+    try:
+        host = (os.getenv("MYSQLHOST") or os.getenv("DB_HOST") or "localhost").strip()
+        raw_port = (os.getenv("MYSQLPORT") or os.getenv("DB_PORT") or "3306").strip()
+        try:
+            port = int(raw_port) if raw_port else 3306
+        except ValueError:
+            port = 3306
+
+        user = (os.getenv("MYSQLUSER") or os.getenv("DB_USER") or "root").strip()
+        password = os.getenv("MYSQLPASSWORD") if os.getenv("MYSQLPASSWORD") is not None else os.getenv("DB_PASSWORD", "")
+        database = (os.getenv("MYSQLDATABASE") or os.getenv("DB_NAME") or "fabricmind").strip()
+
+        connect_kwargs = {
+            "host": host,
+            "port": port,
+            "user": user,
+            "password": password,
+            "database": database,
+            "connection_timeout": 10,
+        }
+
+        ssl_ca_path = _resolve_ssl_ca_path()
+        if ssl_ca_path:
+            connect_kwargs["ssl_ca"] = ssl_ca_path
+            connect_kwargs["ssl_verify_cert"] = True
+            connect_kwargs["ssl_verify_identity"] = True
+
+        connection = mysql.connector.connect(**connect_kwargs)
 
         if connection.is_connected():
             return connection
 
         connection.close()
 
-    except Error as error:
+    except (Error, OSError) as error:
         print("Database connection failed:", error)
 
     return None

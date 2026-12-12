@@ -1,0 +1,9 @@
+.git
+.venv
+backend
+hardware
+output
+frontend/node_modules
+frontend/dist
+frontend/.vercel
+frontend/.env.local

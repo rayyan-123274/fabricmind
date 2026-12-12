@@ -70,6 +70,7 @@ allowed_origins = list(
             "http://localhost:5173",
             "http://127.0.0.1:5173",
             "https://fabricmind.antideploy.app",
+            "https://fabricmind-theta.vercel.app",
             *extra_origins,
         ]
     )
