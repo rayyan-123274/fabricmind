@@ -1,5 +1,8 @@
+const envApiUrl = import.meta.env.VITE_API_URL;
 const rawApiBaseUrl =
-  import.meta.env.VITE_API_URL || 'https://fabricmind-backend.onrender.com';
+  envApiUrl === '/'
+    ? ''
+    : envApiUrl || 'https://fabricmind-backend.onrender.com';
 
 export const API_BASE_URL = rawApiBaseUrl.replace(/\/+$/, '');
 
