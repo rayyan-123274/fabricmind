@@ -7,8 +7,10 @@ from fastapi.responses import FileResponse, JSONResponse
 try:
     from database import get_db_connection
     from services.defect_detection import (
+        DEFECT_COLORS_HEX,
         UPLOADS_DIR,
         REPORTS_DIR,
+        analyze_fabric_bytes,
         analyze_fabric_image,
         get_detector_status,
         validate_and_save_image,
@@ -17,8 +19,10 @@ try:
 except ImportError:
     from backend.database import get_db_connection
     from backend.services.defect_detection import (
+        DEFECT_COLORS_HEX,
         UPLOADS_DIR,
         REPORTS_DIR,
+        analyze_fabric_bytes,
         analyze_fabric_image,
         get_detector_status,
         validate_and_save_image,
@@ -53,6 +57,25 @@ async def upload_fabric_image(file: UploadFile = File(...)):
         raise HTTPException(status_code=400, detail=str(ve))
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Image upload failed: {e}")
+
+
+@router.post("/api/fabric/inspect-live")
+async def inspect_fabric_live(
+    file: UploadFile = File(...),
+    fabric_type: Optional[str] = Form(default="Unspecified"),
+):
+    """
+    Stateless real-time camera inspection endpoint: segments exact defect contours
+    in memory without writing disk images or MySQL rows per frame.
+    """
+    try:
+        file_bytes = await file.read()
+        analysis = analyze_fabric_bytes(file_bytes, fabric_type=fabric_type or "Unspecified")
+        return {"success": True, **analysis}
+    except ValueError as ve:
+        raise HTTPException(status_code=400, detail=str(ve))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Live camera inspection failed: {e}")
 
 
 @router.post("/api/fabric/inspect")
@@ -167,6 +190,10 @@ async def inspect_fabric(
             "machine_id": valid_machine,
             "batch_id": valid_batch,
             "original_image_url": f"/api/fabric/images/{analysis['image_filename']}",
+            "enhanced_image_url": (
+                f"/api/fabric/images/{analysis['enhanced_image_filename']}"
+                if analysis.get("enhanced_image_filename") else None
+            ),
             "processed_image_url": f"/api/fabric/images/{analysis['processed_image_filename']}",
             "created_at": created_at,
             **analysis,
@@ -217,6 +244,7 @@ def list_fabric_inspections(limit: int = 30):
             defs = cursor.fetchall()
             for d in defs:
                 d["confidence"] = float(d["confidence"])
+                d["color_hex"] = DEFECT_COLORS_HEX.get(d["category"], "#E8913C")
             r["defects"] = defs
         return {"success": True, "inspections": rows}
     finally:
@@ -251,6 +279,7 @@ def get_fabric_inspection(inspection_id: int):
         defs = cursor.fetchall()
         for d in defs:
             d["confidence"] = float(d["confidence"])
+            d["color_hex"] = DEFECT_COLORS_HEX.get(d["category"], "#E8913C")
         row["defects"] = defs
         return {"success": True, "inspection": row}
     finally:
@@ -260,6 +289,18 @@ def get_fabric_inspection(inspection_id: int):
 
 @router.get("/api/fabric/inspections/{inspection_id}/report")
 def download_inspection_report(inspection_id: int):
+    report_file = REPORTS_DIR / f"inspection_report_{inspection_id}.json"
+    if report_file.exists():
+        try:
+            payload = json.loads(report_file.read_text(encoding="utf-8"))
+            return JSONResponse(
+                content=payload,
+                headers={
+                    "Content-Disposition": f'attachment; filename="fabricmind_inspection_{inspection_id}.json"'
+                },
+            )
+        except Exception:
+            pass
     data = get_fabric_inspection(inspection_id)
     insp = data["inspection"]
     return JSONResponse(

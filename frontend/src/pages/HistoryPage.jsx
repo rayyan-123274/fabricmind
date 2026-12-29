@@ -103,7 +103,7 @@ export default function HistoryPage({ onToast }) {
               />
             </div>
             <div className="bg-[#0A0C0E] rounded-lg p-2 border border-[rgba(237,231,220,0.1)]">
-              <div className="text-[10px] uppercase text-[#E8913C] mb-1">Processed Image</div>
+              <div className="text-[10px] uppercase text-[#E8913C] mb-1">Segmented Defect Overlay</div>
               <img
                 src={`${API_BASE_URL}${selectedInsp.processed_image_url}`}
                 alt="Processed"
@@ -111,6 +111,30 @@ export default function HistoryPage({ onToast }) {
               />
             </div>
           </div>
+          {selectedInsp.defects && selectedInsp.defects.length > 0 && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 pt-2">
+              {selectedInsp.defects.map((d, idx) => (
+                <div
+                  key={d.id || idx}
+                  className="bg-[#0A0C0E] border border-[rgba(237,231,220,0.1)] rounded-md px-3 py-2 text-xs flex items-center justify-between gap-2"
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span
+                      className="w-2.5 h-2.5 rounded-full shrink-0"
+                      style={{ backgroundColor: d.color_hex || '#E8913C' }}
+                    />
+                    <div className="truncate">
+                      <div className="font-semibold text-[#EDE7DC] truncate">#{idx + 1} {d.category}</div>
+                      <div className="text-[10px] text-[#6C7378]">
+                        ({d.bbox_x}, {d.bbox_y}) • {d.bbox_w}×{d.bbox_h}px
+                      </div>
+                    </div>
+                  </div>
+                  <span className="text-[#E8913C] font-semibold shrink-0">{d.confidence}%</span>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
 

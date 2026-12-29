@@ -50,6 +50,8 @@ export const api = {
   },
   inspectFabric: (formData) =>
     request('/api/fabric/inspect', { method: 'POST', body: formData }),
+  inspectFabricLive: (formData) =>
+    request('/api/fabric/inspect-live', { method: 'POST', body: formData }),
   getFabricInspections: (limit = 30) => request(`/api/fabric/inspections?limit=${limit}`),
   getFabricInspection: (id) => request(`/api/fabric/inspections/${id}`),
   getReportDownloadUrl: (id) => `${API_BASE_URL}/api/fabric/inspections/${id}/report`,
